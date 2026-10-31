@@ -16,6 +16,7 @@ import { fetchSnapshot, ShareFetchError } from "../lib/api";
 import { ReceiptInfoCard } from "../components/ReceiptInfoCard";
 import { ItemsList } from "../components/ItemsList";
 import { ContactsRow, EVERYONE_ID } from "../components/ContactsRow";
+import { ArrowForwardGlyph } from "../components/ArrowForwardGlyph";
 import { BillSummary } from "../components/BillSummary";
 import { ReceiptViewer } from "../components/ReceiptViewer";
 import { ConnectingPill, type ConnectingPillState } from "../components/ConnectingPill";
@@ -815,17 +816,11 @@ function Loaded(props: {
           but at rest the last row should have breathing room
           above the solid region.
 
-          Math: ContactsRow (~80) + Continue container (~64,
-          items-first only) + ~36px slack + env(safe-area-inset-bottom). The 40px
+          Math: ContactsRow (~80, Continue sits at its end) +
+          ~32px slack + env(safe-area-inset-bottom). The 40px
           gradient zone is NOT included — it's intentionally
           fade-behind territory on scroll. */}
-      <div
-        class="safe-px mt-6 space-y-7"
-        classList={{
-          "pb-[calc(180px+env(safe-area-inset-bottom))]": !summaryFirst(),
-          "pb-[calc(112px+env(safe-area-inset-bottom))]": summaryFirst(),
-        }}
-      >
+      <div class="safe-px mt-6 space-y-7 pb-[calc(112px+env(safe-area-inset-bottom))]">
         <ReceiptInfoCard
           merchantName={store.snapshot.receipt.merchantName}
           receiptDate={store.snapshot.receipt.receiptDate}
@@ -906,37 +901,40 @@ function Loaded(props: {
         }}
         aria-hidden="true"
       />
-      <div class="relative">
-        <ContactsRow
-          contacts={store.snapshot.contacts}
-          totalsByContact={totalsByContact()}
-          currencyCode={displayCurrency()}
-          payerPhoneNumber={store.snapshot.receipt.payerPhoneNumber}
-          activeContactId={shownActiveContactId()}
-          showsEveryone={!isReadOnly()}
-          onSelectContact={(id) => {
-            if (!isReadOnly() && liveStatus() !== "open") return;
-            setActiveContactId(id);
-          }}
-        />
-      </div>
-      <Show when={!summaryFirst()}>
-        <div class="relative safe-px pb-3 pt-1">
-          <button
-            type="button"
-            class="w-full h-12 rounded-full bg-ios-blue text-white text-ios-headline font-semibold active:opacity-80 transition-opacity"
-            onClick={() => {
-              // Medium-impact haptic on the primary submit
-              // action — distinguishes the "commit" feel from
-              // the lighter selection haptic on item taps.
-              triggerHaptic(HAPTIC_MEDIUM);
-              pushSummary();
+      <div class="relative flex items-center">
+        <div class="flex-1 min-w-0">
+          <ContactsRow
+            contacts={store.snapshot.contacts}
+            totalsByContact={totalsByContact()}
+            currencyCode={displayCurrency()}
+            payerPhoneNumber={store.snapshot.receipt.payerPhoneNumber}
+            activeContactId={shownActiveContactId()}
+            showsEveryone={!isReadOnly()}
+            onSelectContact={(id) => {
+              if (!isReadOnly() && liveStatus() !== "open") return;
+              setActiveContactId(id);
             }}
-          >
-            {t("bottomBarContinueButton")}
-          </button>
+          />
         </div>
-      </Show>
+        <Show when={!summaryFirst()}>
+          <div class="shrink-0 pb-3 pe-[max(1rem,env(safe-area-inset-right))] rtl:pe-[max(1rem,env(safe-area-inset-left))]">
+            <button
+              type="button"
+              aria-label={t("bottomBarContinueButton")}
+              class="w-12 h-12 rounded-full bg-ios-blue text-white flex items-center justify-center active:opacity-80 transition-opacity"
+              onClick={() => {
+                // Medium-impact haptic on the primary submit
+                // action — distinguishes the "commit" feel from
+                // the lighter selection haptic on item taps.
+                triggerHaptic(HAPTIC_MEDIUM);
+                pushSummary();
+              }}
+            >
+              <ArrowForwardGlyph size={17} class="rtl-mirror" />
+            </button>
+          </div>
+        </Show>
+      </div>
     </div>
   );
 
