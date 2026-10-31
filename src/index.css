@@ -701,6 +701,21 @@ html { scroll-behavior: smooth; }
   }
 }
 
+@media (min-width: 441px) and (min-height: 441px) {
+  .ios-nav-page-bottom::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: env(safe-area-inset-bottom);
+    background: var(--ios-scrim);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    pointer-events: none;
+  }
+}
+
 /* The OnsenUI parallax (-25% translate + opacity 0.9 dim on
    the under-page during a push) works on desktop too now
    that `.ios-nav-stack` has a `clip-path` masking everything
@@ -1331,6 +1346,9 @@ html { scroll-behavior: smooth; }
 .device-app .ios-nav-page-bottom {
   bottom: 0;
   padding-bottom: 0;
+}
+.device-app .ios-nav-page-bottom::after {
+  content: none;
 }
 .device-app .safe-px {
   padding-left: 1rem;
