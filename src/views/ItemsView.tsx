@@ -43,6 +43,14 @@ import {
 } from "../lib/moneyMath";
 import { t } from "../lib/i18n";
 
+const RECEIPT_PANE_MIME = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+]);
+
 /// Day-3 read+write render. Shape mirrors the iOS `ItemsView`
 /// from the App Store preview: header chrome, receipt-info
 /// card, items list, sticky bottom contacts row, Continue CTA.
@@ -231,6 +239,14 @@ function Loaded(props: {
   /// rendering when the snapshot ships a non-empty
   /// `receiptImageBase64`.
   const [showingReceipt, setShowingReceipt] = createSignal(false);
+
+  const receiptPaneSrc = createMemo(() => {
+    const receipt = store.snapshot.receipt;
+    if (props.demo || !receipt.receiptImageBase64) return null;
+    const mime = receipt.receiptMimeType.split(";")[0]!.trim().toLowerCase();
+    if (!RECEIPT_PANE_MIME.has(mime)) return null;
+    return `data:${mime};base64,${receipt.receiptImageBase64}`;
+  });
 
   /// Stack-pushed `SavedReceiptView`. Three phases drive the
   /// iOS-style slide animation, ported from OnsenUI's
@@ -887,7 +903,7 @@ function Loaded(props: {
     //     frosted-black backing for legibility. Gradient is
     //     on the top 50%; the bottom 50% is implicit black
     //     (opaque).
-    <div class="relative pt-[40px]">
+    <div class="ios-nav-page-bar relative pt-[40px]">
       <div
         class="absolute inset-0 pointer-events-none"
         style={{
@@ -947,7 +963,10 @@ function Loaded(props: {
           animation. A transformed ancestor would otherwise
           re-root the pill against the moving page. */}
       <ConnectingPill state={pillState()} />
-      <div class="ios-nav-stack">
+      <div
+        class="ios-nav-stack"
+        classList={{ "has-receipt-pane": !!receiptPaneSrc() && !summaryFirst() }}
+      >
         {/* Hold rendering until WebSocket replay catches up
             and we can decide which mode to show. Without this
             gate the JSX would render the items-first fallback
@@ -968,6 +987,21 @@ function Loaded(props: {
             // SavedReceiptView slides in as overlay when the
             // user taps Continue.
             <>
+              <Show when={receiptPaneSrc()}>
+                {(src) => (
+                  <button
+                    type="button"
+                    class="ios-receipt-pane"
+                    classList={{
+                      "ios-nav-page-pushed": pushPhase() === "open",
+                    }}
+                    aria-label={t("viewReceiptButtonLabel")}
+                    onClick={() => setShowingReceipt(true)}
+                  >
+                    <img src={src()} alt="" />
+                  </button>
+                )}
+              </Show>
               <div
                 class="ios-nav-page"
                 classList={{

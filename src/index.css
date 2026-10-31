@@ -716,6 +716,69 @@ html { scroll-behavior: smooth; }
   }
 }
 
+/* Tablets (iPad, the unfolded iPhone Duo) fill the screen like the
+   app does there; the phone column stays for desktop pointers. */
+@media (pointer: coarse) and (min-width: 441px) and (min-height: 441px) {
+  .ios-nav-stack {
+    clip-path: none;
+  }
+  .ios-nav-page,
+  .ios-nav-pushed,
+  .ios-nav-page-bottom {
+    left: 0;
+    right: 0;
+  }
+  .ios-nav-page-bottom {
+    bottom: 0;
+  }
+  .ios-nav-page-bar {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .ios-nav-page-bottom::after {
+    content: none;
+  }
+}
+
+.ios-receipt-pane {
+  display: none;
+}
+
+/* Landscape tablets show the receipt beside the items, as the app
+   does; the contacts strip keeps the full width under both. */
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 760px) and (min-height: 441px) {
+  .has-receipt-pane .ios-receipt-pane {
+    position: fixed;
+    top: 0;
+    bottom: calc(85px + env(safe-area-inset-bottom));
+    left: 0;
+    width: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px 0 max(20px, env(safe-area-inset-left));
+    transition:
+      transform 400ms cubic-bezier(0.3, 0.4, 0, 0.9),
+      opacity 400ms cubic-bezier(0.3, 0.4, 0, 0.9);
+  }
+  .has-receipt-pane .ios-receipt-pane img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 26px;
+  }
+  .has-receipt-pane .ios-nav-page {
+    left: 50%;
+  }
+  [dir="rtl"] .has-receipt-pane .ios-receipt-pane {
+    left: auto;
+    right: 0;
+    padding: 16px max(20px, env(safe-area-inset-right)) 0 20px;
+  }
+  [dir="rtl"] .has-receipt-pane .ios-nav-page {
+    left: 0;
+    right: 50%;
+  }
+}
+
 /* The OnsenUI parallax (-25% translate + opacity 0.9 dim on
    the under-page during a push) works on desktop too now
    that `.ios-nav-stack` has a `clip-path` masking everything
@@ -1349,6 +1412,9 @@ html { scroll-behavior: smooth; }
 }
 .device-app .ios-nav-page-bottom::after {
   content: none;
+}
+.device-app .ios-nav-page-bar {
+  padding-bottom: 0;
 }
 .device-app .safe-px {
   padding-left: 1rem;
