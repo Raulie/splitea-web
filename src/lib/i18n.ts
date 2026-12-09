@@ -16,6 +16,7 @@ import { landingSegment } from "./landingPaths";
 /// still see "18,90 €" the way their device writes it.
 
 const FALLBACK: Locale = "en";
+const PERSON_NAME_PARAMS = new Set(["name", "payerName"]);
 
 /// `navigator.language` gives tags like `de`, `de-AT`, `pt-PT`,
 /// `zh-Hans-CN`, `zh-TW`. Match the most specific supported locale
@@ -114,7 +115,8 @@ export function t(
   if (params) {
     for (const name in params) {
       const value = params[name];
-      const text = dir === "rtl" && typeof value === "string" ? `\u2068${value}\u2069` : String(value);
+      const isolated = typeof value === "string" && (dir === "rtl" || PERSON_NAME_PARAMS.has(name));
+      const text = isolated ? `\u2068${value}\u2069` : String(value);
       out = out.split(`{${name}}`).join(text);
     }
   }

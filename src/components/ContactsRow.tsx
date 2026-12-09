@@ -2,6 +2,7 @@ import { createMemo, For, Show } from "solid-js";
 import type { ContactPayload } from "../types/snapshot";
 import { Avatar } from "./Avatar";
 import { formatCurrency } from "../lib/format";
+import { givenNameOf } from "../lib/shortName";
 import { t } from "../lib/i18n";
 
 /// Sticky bottom contacts row. Mirrors the iOS `bottomBar`
@@ -94,22 +95,18 @@ export function ContactsRow(props: ContactsRowProps) {
   };
 
   /// Display label for the active contact. iOS shows
-  /// `contact.givenName ?? contact.displayName` — i.e. the
-  /// first name when available, falling back to the full
-  /// display name. The snapshot doesn't ship the given /
-  /// family split on the wire, so we extract the first
-  /// space-separated token from `fullName`. Edge cases:
+  /// `contact.givenName ?? contact.displayName`. Snapshots
+  /// from newer apps carry `givenName`, and it wins whole
+  /// ("Juan Carlos" for "Dr. Juan Carlos Pérez Jr."). Older
+  /// snapshots only have `fullName`, and there we take its
+  /// first space-separated token. Edge cases:
   ///   • Single-name contacts ("Liu") → "Liu" (the whole
   ///     fullName is the first name)
   ///   • Hyphenated first names ("Mary-Anne Smith") →
   ///     "Mary-Anne" (split is on whitespace, hyphen kept)
-  ///   • `fullName === null` → "Contact" fallback
-  const labelFor = (contact: ContactPayload) => {
-    const name = contact.fullName?.trim();
-    if (!name) return t("contactsRowUnnamedContactFallback");
-    const firstSpace = name.search(/\s/);
-    return firstSpace === -1 ? name : name.slice(0, firstSpace);
-  };
+  ///   • No name at all → "Contact" fallback
+  const labelFor = (contact: ContactPayload) =>
+    givenNameOf(contact) ?? t("contactsRowUnnamedContactFallback");
 
   /// Manual FLIP animation for the contact reorder. We
   /// previously used the View Transitions API for this, but

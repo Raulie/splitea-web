@@ -293,6 +293,8 @@ function applyProfileUpdate(
     const last = (payload.profileLastName ?? "").trim();
     const combined = `${first} ${last}`.trim();
     contact.fullName = combined.length > 0 ? combined : null;
+    contact.givenName = first.length > 0 ? first : null;
+    contact.familyName = last.length > 0 ? last : null;
   }
 
   // Avatar update — empty string clears. The URL arrives from an

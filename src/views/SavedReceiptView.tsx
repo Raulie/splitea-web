@@ -22,6 +22,7 @@ import { configuredPayProviders } from "../lib/payProviders";
 import { bankTransferDetails } from "../lib/bankTransfer";
 import { claimPaid } from "../lib/api";
 import { settlementState } from "../lib/settlement";
+import { shortNameAmong } from "../lib/shortName";
 import { t } from "../lib/i18n";
 
 /// Web port of iOS `SavedReceiptDetailView`. Day-3 scope is
@@ -183,6 +184,8 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
     return s.contacts.find((c) => c.isUserContact)?.id.toLowerCase() ?? null;
   });
 
+  const splitPeople = createMemo(() => breakdowns().map((row) => row.contact!));
+
   const ring = createMemo(() => {
     const conv = converted();
     const currency = conv?.currencyCode ?? props.snapshot.receipt.currencyCode;
@@ -217,8 +220,8 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
     const payerId = ringPayerId();
     if (payerId && props.forContactId?.toLowerCase() === payerId) return t("ringYoureOwed");
     const payer = props.snapshot.contacts.find((c) => c.id.toLowerCase() === payerId);
-    const firstName = payer?.fullName?.trim().split(/\s+/)[0];
-    return firstName ? t("ringOwedTo", { name: firstName }) : t("ringStillOwed");
+    const name = shortNameAmong(payer, splitPeople());
+    return name ? t("ringOwedTo", { name }) : t("ringStillOwed");
   };
 
   const HERO_TAB_KEY = "splitea.receiptHeroTab";
@@ -419,16 +422,16 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
   };
 
 
-  const payerFirstName = () =>
-    payerContact()?.fullName?.trim().split(/\s+/)[0] || payerDisplayName();
+  const payerShortName = () =>
+    shortNameAmong(payerContact(), splitPeople()) ?? payerDisplayName();
 
   const payBarLabels = () => {
     if (!payerIsPayable()) return [t("markAsPaidButton")];
     const viewer = viewerCandidate();
-    if (!viewer) return [t("payPersonButton", { name: payerFirstName() }), t("payButton")];
+    if (!viewer) return [t("payPersonButton", { name: payerShortName() }), t("payButton")];
     const amount = formatCurrency(viewer.amount, displayCurrency());
     return [
-      t("payPersonAmountButton", { name: payerFirstName(), amount }),
+      t("payPersonAmountButton", { name: payerShortName(), amount }),
       t("payAmountButton", { amount }),
       t("payButton"),
     ];

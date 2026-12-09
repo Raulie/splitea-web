@@ -136,6 +136,8 @@ export interface ContactPayload {
   /// Epoch ms when `confirmed` was last set. Last-writer-wins,
   /// same rule as `paidAt`. Nullable for the same reason.
   confirmedAt?: number | null;
+  givenName?: string | null;
+  familyName?: string | null;
 }
 
 export interface AssignmentPayload {
