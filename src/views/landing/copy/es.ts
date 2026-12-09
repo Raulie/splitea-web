@@ -146,7 +146,7 @@ const es: Copy = {
       },
       {
         title: "Tu perfil, hasta que lo elimines.",
-        text: "Tu nombre, tu foto, tu número de teléfono, tu correo electrónico y tus nombres de usuario de pago se guardan en los servidores de Splitea para que tus amigos puedan encontrarte y pagarte, y la app busca ahí los números de teléfono de tus splits. Al eliminar tu cuenta en Configuración, se cierran los splits que compartiste, se elimina ese perfil y se borran tus recibos de tu iPhone y de iCloud.",
+        text: "Tu nombre, tu foto, tu número de teléfono, tu correo electrónico y tus nombres de usuario de pago se guardan en los servidores de Splitea para que tus amigos puedan encontrarte y pagarte, y la app busca ahí los números de teléfono de tus splits. Los mensajes que nos envías desde la app también se guardan ahí hasta que elimines tu cuenta. Al eliminar tu cuenta en Configuración, se cierran los splits que compartiste, se elimina ese perfil y se borran tus recibos de tu iPhone y de iCloud.",
       },
     ],
     link: "Lee la política de privacidad",

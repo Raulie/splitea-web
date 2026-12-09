@@ -146,7 +146,7 @@ const ptBR: Copy = {
       },
       {
         title: "Seu perfil, até você excluí-lo.",
-        text: "Seu nome, sua foto, seu número de telefone, seu e-mail e seus nomes de usuário de pagamento ficam nos servidores do Splitea para que os amigos possam encontrar e pagar você, e o app compara os números de telefone das suas divisões com esses dados. Excluir a conta em Ajustes encerra seus compartilhamentos, remove esse perfil e apaga seus recibos do iPhone e do iCloud.",
+        text: "Seu nome, sua foto, seu número de telefone, seu e-mail e seus nomes de usuário de pagamento ficam nos servidores do Splitea para que os amigos possam encontrar e pagar você, e o app compara os números de telefone das suas divisões com esses dados. As mensagens que você nos envia pelo app também ficam lá até você excluir a conta. Excluir a conta em Ajustes encerra seus compartilhamentos, remove esse perfil e apaga seus recibos do iPhone e do iCloud.",
       },
     ],
     link: "Ler a política de privacidade",

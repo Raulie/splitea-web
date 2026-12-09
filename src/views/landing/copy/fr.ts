@@ -146,7 +146,7 @@ const fr: Copy = {
       },
       {
         title: "Votre profil, jusqu'à ce que vous le supprimiez.",
-        text: "Votre nom, votre photo, votre numéro de téléphone, votre adresse e-mail et vos noms d'utilisateur de paiement sont conservés sur les serveurs de Splitea pour que vos amis puissent vous trouver et vous payer, et l'app compare à ces profils les numéros de téléphone de vos additions. Supprimer votre compte dans Réglages met fin à vos partages, efface ce profil et supprime vos reçus de votre iPhone et d'iCloud.",
+        text: "Votre nom, votre photo, votre numéro de téléphone, votre adresse e-mail et vos noms d'utilisateur de paiement sont conservés sur les serveurs de Splitea pour que vos amis puissent vous trouver et vous payer, et l'app compare à ces profils les numéros de téléphone de vos additions. Les messages que vous nous envoyez depuis l'app y sont conservés eux aussi jusqu'à la suppression de votre compte. Supprimer votre compte dans Réglages met fin à vos partages, efface ce profil et supprime vos reçus de votre iPhone et d'iCloud.",
       },
     ],
     link: "Lire la politique de confidentialité",

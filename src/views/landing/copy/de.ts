@@ -146,7 +146,7 @@ const de: Copy = {
       },
       {
         title: "Dein Profil, bis du es löschst.",
-        text: "Dein Name, dein Profilfoto, deine Telefonnummer, deine E-Mail-Adresse und deine Zahlungs-Benutzernamen liegen auf den Servern von Splitea, damit Freunde dich finden und bezahlen können, und die App gleicht die Telefonnummern in deinen Splits mit diesen Profilen ab. Wenn du dein Konto in den Einstellungen löschst, endet das Teilen deiner Splits, das Profil wird entfernt, und deine Belege werden von deinem iPhone und aus deiner iCloud gelöscht.",
+        text: "Dein Name, dein Profilfoto, deine Telefonnummer, deine E-Mail-Adresse und deine Zahlungs-Benutzernamen liegen auf den Servern von Splitea, damit Freunde dich finden und bezahlen können, und die App gleicht die Telefonnummern in deinen Splits mit diesen Profilen ab. Nachrichten, die du uns aus der App schickst, liegen ebenfalls dort, bis du dein Konto löschst. Wenn du dein Konto in den Einstellungen löschst, endet das Teilen deiner Splits, das Profil wird entfernt, und deine Belege werden von deinem iPhone und aus deiner iCloud gelöscht.",
       },
     ],
     link: "Datenschutzrichtlinie lesen",

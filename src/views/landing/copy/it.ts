@@ -146,7 +146,7 @@ const it: Copy = {
       },
       {
         title: "Il tuo profilo, finché non lo elimini.",
-        text: "Il tuo nome, la foto, il numero di telefono, l'email e i nomi utente di pagamento sono conservati sui server di Splitea così gli amici possono trovarti e pagarti, e l'app confronta con questi profili i numeri di telefono delle tue divisioni. Eliminando il tuo account in Impostazioni chiudi le tue condivisioni, rimuovi quel profilo e cancelli i tuoi scontrini dall'iPhone e da iCloud.",
+        text: "Il tuo nome, la foto, il numero di telefono, l'email e i nomi utente di pagamento sono conservati sui server di Splitea così gli amici possono trovarti e pagarti, e l'app confronta con questi profili i numeri di telefono delle tue divisioni. Anche i messaggi che ci scrivi dall'app restano lì finché non elimini il tuo account. Eliminando il tuo account in Impostazioni chiudi le tue condivisioni, rimuovi quel profilo e cancelli i tuoi scontrini dall'iPhone e da iCloud.",
       },
     ],
     link: "Leggi l'informativa sulla privacy",

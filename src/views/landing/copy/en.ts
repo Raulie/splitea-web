@@ -144,7 +144,7 @@ export const en = {
       },
       {
         title: "Your profile, until you delete it.",
-        text: "Your name, photo, phone number, email and payment usernames are kept on Splitea's servers so friends can find and pay you, and the app checks the phone numbers in your splits against them. Deleting your account in Settings ends your shares, removes that profile, and erases your receipts from your iPhone and iCloud.",
+        text: "Your name, photo, phone number, email and payment usernames are kept on Splitea's servers so friends can find and pay you, and the app checks the phone numbers in your splits against them. Messages you send us from the app are kept there too until you delete your account. Deleting your account in Settings ends your shares, removes that profile, and erases your receipts from your iPhone and iCloud.",
       },
     ],
     link: "Read the privacy policy",
