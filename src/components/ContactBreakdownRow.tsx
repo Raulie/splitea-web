@@ -48,11 +48,13 @@ export interface ContactBreakdownRowProps {
   onOpenChange?: (next: boolean) => void;
   isViewer?: boolean;
   onMarkUnpaid?: () => void;
+  showsItems?: boolean;
 }
 
 export function ContactBreakdownRow(props: ContactBreakdownRowProps) {
   const state = createMemo(() => settlementState(props.contact));
   const nameId = createUniqueId();
+  const expandable = () => props.showsItems !== false && props.items.length > 0;
   const showsSubtotal = () =>
     props.subtotal > 0 &&
     !(
@@ -80,7 +82,7 @@ export function ContactBreakdownRow(props: ContactBreakdownRowProps) {
         {/* Name — iOS `.subheadline .semibold`. */}
         <div
           id={nameId}
-          aria-hidden={props.items.length > 0 ? "true" : undefined}
+          aria-hidden={expandable() ? "true" : undefined}
           class="text-ios-subheadline font-semibold text-ios-label truncate"
         >
           {props.contact.fullName ?? t("contactsRowUnnamedContactFallback")}
@@ -166,7 +168,7 @@ export function ContactBreakdownRow(props: ContactBreakdownRowProps) {
           transform via inline style and let CSS
           transition it without fighting the SVG's own
           rotation prop. */}
-      <Show when={props.items.length > 0}>
+      <Show when={expandable()}>
         <span
           class="rtl-mirror text-ios-label-tertiary shrink-0 inline-flex"
           // `isOpen` is a SIGNAL GETTER — calling it inside
@@ -192,7 +194,7 @@ export function ContactBreakdownRow(props: ContactBreakdownRowProps) {
   );
   return (
     <Show
-      when={props.items.length > 0}
+      when={expandable()}
       fallback={<div class="p-[18px]">{header(() => false)}</div>}
     >
     <DisclosureGroup

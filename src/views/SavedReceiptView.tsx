@@ -23,6 +23,7 @@ import { bankTransferDetails } from "../lib/bankTransfer";
 import { claimPaid } from "../lib/api";
 import { settlementState } from "../lib/settlement";
 import { shortNameAmong } from "../lib/shortName";
+import { isAmountSplit } from "../lib/splitKind";
 import { t } from "../lib/i18n";
 
 /// Web port of iOS `SavedReceiptDetailView`. Day-3 scope is
@@ -104,6 +105,8 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
         return lhs.breakdown.contactId.localeCompare(rhs.breakdown.contactId);
       });
   };
+
+  const amountSplit = () => isAmountSplit(props.snapshot.receipt);
 
   const breakdowns = () => {
     const rows = splitRows();
@@ -654,7 +657,10 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
         }}
       >
         <NavBar
-          title={props.snapshot.receipt.merchantName ?? t("receiptNavTitleFallback")}
+          title={
+            props.snapshot.receipt.merchantName ??
+            t(amountSplit() ? "splitNavTitleFallback" : "receiptNavTitleFallback")
+          }
           subtitle={
             props.snapshot.receipt.receiptDate
               ? formatReceiptDateTime(props.snapshot.receipt.receiptDate, { includeTime: true })
@@ -721,18 +727,22 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
         <Show when={breakdowns().length > 0}>
           <section>
             <div class="flex items-center justify-between px-2 mb-2">
-              <h2 class="text-ios-title-3 text-ios-label">{t("breakdownSectionTitle")}</h2>
+              <h2 class="text-ios-title-3 text-ios-label">
+                {t(amountSplit() ? "peopleSectionTitle" : "breakdownSectionTitle")}
+              </h2>
               {/* iOS Expand/Collapse uses `.subheadline`
                   (15pt) per `BreakdownSectionsView.swift:93`.
                   We were one tier large at 17pt. */}
-              <button
-                type="button"
-                class="text-ios-subheadline text-ios-blue active:opacity-60 transition-opacity"
-                onClick={toggleAll}
-                aria-pressed={allExpanded()}
-              >
-                {allExpanded() ? t("collapseAllButton") : t("expandAllButton")}
-              </button>
+              <Show when={!amountSplit()}>
+                <button
+                  type="button"
+                  class="text-ios-subheadline text-ios-blue active:opacity-60 transition-opacity"
+                  onClick={toggleAll}
+                  aria-pressed={allExpanded()}
+                >
+                  {allExpanded() ? t("collapseAllButton") : t("expandAllButton")}
+                </button>
+              </Show>
             </div>
             {/* One card PER CONTACT — mirrors the iOS
                 `BreakdownSectionsView` layout where each
@@ -795,6 +805,7 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
                           setRowExpanded(row.breakdown.contactId, next)
                         }
                         isViewer={viewerCandidate()?.contactId === row.breakdown.contactId}
+                        showsItems={!amountSplit()}
                         onMarkUnpaid={
                           viewerCandidate()?.contactId === row.breakdown.contactId
                             ? () => onMarkUnpaid(row.breakdown.contactId)
@@ -831,6 +842,7 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
           receipt={props.snapshot.receipt}
           items={props.snapshot.items}
           converted={converted()}
+          showsBreakdown={!amountSplit()}
         />
 
         </div>

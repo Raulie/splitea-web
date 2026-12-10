@@ -33,6 +33,7 @@ export interface BillSummaryProps {
   receipt: ReceiptPayload;
   items: ItemPayload[];
   converted?: ConvertedBill | null;
+  showsBreakdown?: boolean;
 }
 
 export function BillSummary(props: BillSummaryProps) {
@@ -114,14 +115,16 @@ export function BillSummary(props: BillSummaryProps) {
   return (
     <>
     <section class="bg-ios-card rounded-ios-card ios-list-divide overflow-hidden pt-[6px] pb-[6px]">
-      <Row
-        label={t("summarySubtotalLabel")}
-        value={formatCurrency(subtotal(), currency())}
-      />
-      <Show when={!props.receipt.taxInclusive}>
-        <Row label={taxLabel()} value={formatCurrency(tax(), currency())} />
+      <Show when={props.showsBreakdown !== false}>
+        <Row
+          label={t("summarySubtotalLabel")}
+          value={formatCurrency(subtotal(), currency())}
+        />
+        <Show when={!props.receipt.taxInclusive}>
+          <Row label={taxLabel()} value={formatCurrency(tax(), currency())} />
+        </Show>
+        <Row label={tipLabel()} value={formatCurrency(tip(), currency())} />
       </Show>
-      <Row label={tipLabel()} value={formatCurrency(tip(), currency())} />
       <TotalRow value={formatCurrency(total(), currency())} secondary={originalText()} />
     </section>
     <Show when={rateText()}>

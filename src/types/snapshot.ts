@@ -59,6 +59,7 @@ export interface ReceiptPayload {
   fxRate?: number | null;
   fxRateDate?: number | null;
   fxSource?: string | null;
+  splitKind?: string | null;
   receiptImageBase64: string | null;
   receiptMimeType: string;
   warningCodes: string[];

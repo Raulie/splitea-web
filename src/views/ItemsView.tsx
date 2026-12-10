@@ -24,6 +24,7 @@ import { SavedReceiptView } from "./SavedReceiptView";
 import { BackButton } from "../components/BackButton";
 import { NavBar } from "../components/NavBar";
 import { createSnapshotStore } from "../lib/store";
+import { isAmountSplit } from "../lib/splitKind";
 import { appStoreUrl } from "../lib/appStore";
 import { LiveSession, type LiveStatus } from "../lib/socket";
 import {
@@ -182,7 +183,8 @@ function Loaded(props: {
   /// identical with the prop absent.
   demo?: boolean;
 }) {
-  const isReadOnly = () => props.forContactId !== null || store.editLocked;
+  const amountSplit = () => isAmountSplit(store.snapshot.receipt);
+  const isReadOnly = () => props.forContactId !== null || store.editLocked || amountSplit();
   // The store owns the live snapshot. After this point we
   // never read `props.snapshot` again — only `store.snapshot`,
   // which mutates as WebSocket frames arrive and as the user
@@ -1053,7 +1055,7 @@ function Loaded(props: {
             <SavedReceiptView
               snapshot={store.snapshot}
               shareID={props.shareID}
-              onItems={() => pushSummary()}
+              onItems={amountSplit() ? undefined : () => pushSummary()}
               itemsButtonLabel={isReadOnly() ? t("itemsSectionTitle") : t("editItemsButton")}
               forContactId={props.forContactId}
               demo={props.demo}

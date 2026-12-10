@@ -94,7 +94,33 @@ const items = [
   item("A1000000-0000-4000-8000-000000000003", "Coca Cola", 1.5, 7, 0.1, 2),
 ];
 
+const amountSnapshot = (merchantName, paidIndex = -1) => ({
+  version: 1,
+  receipt: {
+    ...receipt,
+    merchantName,
+    splitKind: "amount",
+    printedTaxTotal: null,
+  },
+  items: [
+    item("C1000000-0000-4000-8000-00000000A500", merchantName ?? "", 33.34, null, null, 0),
+    item("C1000000-0000-4000-8000-00000000A501", merchantName ?? "", 16.66, null, null, 1),
+  ],
+  contacts: rosters.mock.map((names, index) => ({
+    ...contact(ids[index], names, phones[index], index === 0, index + 1),
+    ...(index === paidIndex ? { paid: true, paidAt: 1795637500000 } : {}),
+  })),
+  assignments: [
+    { id: "D1", itemId: "C1000000-0000-4000-8000-00000000A500", contactId: ids[0] },
+    { id: "D2", itemId: "C1000000-0000-4000-8000-00000000A500", contactId: ids[1] },
+    { id: "D3", itemId: "C1000000-0000-4000-8000-00000000A501", contactId: ids[2] },
+  ],
+});
+
 const snapshotFor = (name) => {
+  if (name === "amount") return amountSnapshot("Pizza night");
+  if (name === "amount-untitled") return amountSnapshot(null);
+  if (name === "amount-paid") return amountSnapshot("Pizza night", 2);
   const people = rosters[name] ?? rosters.mock;
   const sharers = ids.filter((_, index) => people[index].share !== false);
   return {
