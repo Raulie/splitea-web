@@ -7,6 +7,7 @@ import { UnassignedItemsSection } from "../components/UnassignedItemsSection";
 import { BackButton } from "../components/BackButton";
 import { ItemsButton } from "../components/ItemsButton";
 import { NavBar } from "../components/NavBar";
+import { ReceiptPlaceholder } from "../components/ReceiptPlaceholder";
 import { ReceiptViewer } from "../components/ReceiptViewer";
 import { PayMenuSheet, identityCacheKey } from "../components/PayMenuSheet";
 import { FitText } from "../components/FitText";
@@ -19,6 +20,7 @@ import {
 } from "../lib/moneyMath";
 import { formatCurrency, formatReceiptDateTime } from "../lib/format";
 import { configuredPayProviders } from "../lib/payProviders";
+import { receiptPages } from "../lib/receiptPages";
 import { bankTransferDetails } from "../lib/bankTransfer";
 import { claimPaid } from "../lib/api";
 import { settlementState } from "../lib/settlement";
@@ -590,6 +592,13 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
     />
   );
 
+  const receiptFile = createMemo(() => {
+    const receipt = props.snapshot.receipt;
+    return receipt.receiptImageBase64
+      ? receiptPages(receipt.receiptImageBase64, receipt.receiptMimeType)
+      : null;
+  });
+
   const receiptPhoto = () => (
     <button
       type="button"
@@ -597,12 +606,24 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
       aria-label={t("viewFullReceiptLabel")}
       onClick={() => setShowingReceipt(true)}
     >
-      <img
-        src={`data:${props.snapshot.receipt.receiptMimeType};base64,${props.snapshot.receipt.receiptImageBase64}`}
-        alt={t("receiptNavTitleFallback")}
-        class="max-h-60 w-auto rounded-ios-card-inner"
-        style={{ "box-shadow": "0 4px 10px rgba(0,0,0,0.2)" }}
-      />
+      <Show
+        when={receiptFile()?.cover()}
+        fallback={
+          <ReceiptPlaceholder
+            loading={receiptFile()?.coverStatus() === "loading"}
+            class="h-60 w-[170px] rounded-ios-card-inner"
+          />
+        }
+      >
+        {(src) => (
+          <img
+            src={src()}
+            alt={t("receiptNavTitleFallback")}
+            class="max-h-60 w-auto rounded-ios-card-inner"
+            style={{ "box-shadow": "0 4px 10px rgba(0,0,0,0.2)" }}
+          />
+        )}
+      </Show>
     </button>
   );
 
@@ -999,6 +1020,7 @@ export function SavedReceiptView(props: SavedReceiptViewProps) {
           candidates={payerIsPayable() ? payCandidates() : owingCandidates()}
           currencyCode={displayCurrency()}
           merchantName={props.snapshot.receipt.merchantName}
+          isAmountSplit={amountSplit()}
           forcedContactId={props.forContactId ?? null}
           settleOnly={!payerIsPayable()}
           onMarkPaid={onMarkPaid}

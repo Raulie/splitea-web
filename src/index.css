@@ -744,7 +744,8 @@ html { scroll-behavior: smooth; }
 }
 
 /* Landscape tablets show the receipt beside the items, as the app
-   does; the contacts strip keeps the full width under both. */
+   does; the contacts strip keeps the full width under both.
+   `ItemsView` repeats this query in `paneMedia`. */
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 760px) and (min-height: 441px) {
   .has-receipt-pane .ios-receipt-pane {
     position: fixed;
@@ -762,6 +763,12 @@ html { scroll-behavior: smooth; }
   }
   .has-receipt-pane .ios-receipt-pane img {
     max-width: 100%;
+    max-height: 100%;
+    border-radius: 26px;
+  }
+  .has-receipt-pane .ios-receipt-pane-placeholder {
+    width: min(100%, 300px);
+    aspect-ratio: 7 / 10;
     max-height: 100%;
     border-radius: 26px;
   }

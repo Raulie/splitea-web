@@ -18,12 +18,14 @@ import { ItemsList } from "../components/ItemsList";
 import { ContactsRow, EVERYONE_ID } from "../components/ContactsRow";
 import { ArrowForwardGlyph } from "../components/ArrowForwardGlyph";
 import { BillSummary } from "../components/BillSummary";
+import { ReceiptPlaceholder } from "../components/ReceiptPlaceholder";
 import { ReceiptViewer } from "../components/ReceiptViewer";
 import { ConnectingPill, type ConnectingPillState } from "../components/ConnectingPill";
 import { SavedReceiptView } from "./SavedReceiptView";
 import { BackButton } from "../components/BackButton";
 import { NavBar } from "../components/NavBar";
 import { createSnapshotStore } from "../lib/store";
+import { receiptPages } from "../lib/receiptPages";
 import { isAmountSplit } from "../lib/splitKind";
 import { appStoreUrl } from "../lib/appStore";
 import { LiveSession, type LiveStatus } from "../lib/socket";
@@ -43,14 +45,6 @@ import {
   totalsByContactFromBreakdowns,
 } from "../lib/moneyMath";
 import { t } from "../lib/i18n";
-
-const RECEIPT_PANE_MIME = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/heic",
-  "image/heif",
-]);
 
 /// Day-3 read+write render. Shape mirrors the iOS `ItemsView`
 /// from the App Store preview: header chrome, receipt-info
@@ -242,12 +236,26 @@ function Loaded(props: {
   /// `receiptImageBase64`.
   const [showingReceipt, setShowingReceipt] = createSignal(false);
 
-  const receiptPaneSrc = createMemo(() => {
+  /// Same query as the `.has-receipt-pane` block in `index.css`:
+  /// a PDF receipt downloads its renderer only where the pane shows.
+  const paneMedia =
+    typeof matchMedia === "function"
+      ? matchMedia(
+          "(pointer: coarse) and (orientation: landscape) and (min-width: 760px) and (min-height: 441px)",
+        )
+      : null;
+  const [paneFits, setPaneFits] = createSignal(paneMedia?.matches ?? false);
+  onMount(() => {
+    const update = () => setPaneFits(paneMedia?.matches ?? false);
+    paneMedia?.addEventListener("change", update);
+    onCleanup(() => paneMedia?.removeEventListener("change", update));
+  });
+
+  const receiptPane = createMemo(() => {
     const receipt = store.snapshot.receipt;
-    if (props.demo || !receipt.receiptImageBase64) return null;
-    const mime = receipt.receiptMimeType.split(";")[0]!.trim().toLowerCase();
-    if (!RECEIPT_PANE_MIME.has(mime)) return null;
-    return `data:${mime};base64,${receipt.receiptImageBase64}`;
+    if (props.demo || !paneFits() || !receipt.receiptImageBase64) return null;
+    const file = receiptPages(receipt.receiptImageBase64, receipt.receiptMimeType);
+    return file && file.coverStatus() !== "failed" ? file : null;
   });
 
   /// Stack-pushed `SavedReceiptView`. Three phases drive the
@@ -967,7 +975,7 @@ function Loaded(props: {
       <ConnectingPill state={pillState()} />
       <div
         class="ios-nav-stack"
-        classList={{ "has-receipt-pane": !!receiptPaneSrc() && !summaryFirst() }}
+        classList={{ "has-receipt-pane": !!receiptPane() && !summaryFirst() }}
       >
         {/* Hold rendering until WebSocket replay catches up
             and we can decide which mode to show. Without this
@@ -989,8 +997,8 @@ function Loaded(props: {
             // SavedReceiptView slides in as overlay when the
             // user taps Continue.
             <>
-              <Show when={receiptPaneSrc()}>
-                {(src) => (
+              <Show when={receiptPane()}>
+                {(file) => (
                   <button
                     type="button"
                     class="ios-receipt-pane"
@@ -1000,7 +1008,12 @@ function Loaded(props: {
                     aria-label={t("viewReceiptButtonLabel")}
                     onClick={() => setShowingReceipt(true)}
                   >
-                    <img src={src()} alt="" />
+                    <Show
+                      when={file().cover()}
+                      fallback={<ReceiptPlaceholder loading class="ios-receipt-pane-placeholder" />}
+                    >
+                      {(src) => <img src={src()} alt="" />}
+                    </Show>
                   </button>
                 )}
               </Show>

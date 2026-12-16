@@ -20,6 +20,7 @@
 /// need to know which contact the recipient is to construct
 /// a per-recipient amount.
 
+import { asciiFold, foldedNoteName } from "./asciiFold";
 import { t } from "./i18n";
 
 /// Raw values matching `PaymentProvider.rawValue` on iOS.
@@ -67,6 +68,7 @@ export interface PaymentRequest {
   amount: number;
   currencyCode: string;
   merchantName: string | null;
+  isAmountSplit?: boolean;
 }
 
 /// Strip a leading `@` if present — Venmo accepts both
@@ -97,24 +99,6 @@ function minorUnits(amount: number, fractionDigits = 2): number {
   return Math.round(amount * factor);
 }
 
-/// ASCII-fold a string — strip combining marks, replace
-/// typographic punctuation (em-dash, smart quotes) with
-/// ASCII equivalents, drop any remaining non-ASCII.
-/// Mirrors the ASCII normalization in iOS's
-/// `PaymentProvider.paymentNote(merchantName:)` — Venmo's
-/// URL parser rejects multi-byte UTF-8 in note query
-/// values with "URL is not valid", so we have to fold
-/// down before encoding.
-function asciiFold(s: string): string {
-  return s
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/—/g, "-")
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[^\x00-\x7f]/g, "");
-}
-
 /// Build the "My share at <merchant>…" payment-memo note,
 /// ASCII-folded for cross-provider compatibility.
 ///
@@ -126,11 +110,19 @@ function asciiFold(s: string): string {
 /// there the SENDER originates the request and addresses
 /// it to the recipient ("YOUR share, [recipient]"); the
 /// pronoun flips with the direction of initiation.
-function paymentNote(merchantName: string | null | undefined): string {
-  const raw =
-    merchantName && merchantName.trim().length > 0
-      ? t("payNoteShareAtMerchant", { merchantName: merchantName.trim() })
-      : t("payNoteShareOfBill");
+function paymentNote(
+  merchantName: string | null | undefined,
+  isAmountSplit = false,
+): string {
+  const name = foldedNoteName(merchantName);
+  if (isAmountSplit) {
+    return asciiFold(
+      name ? t("payNoteShareForSplit", { title: name }) : t("payNoteShareUnnamedSplit"),
+    );
+  }
+  const raw = name
+    ? t("payNoteShareAtMerchant", { merchantName: name })
+    : t("payNoteShareOfBill");
   return asciiFold(raw);
 }
 
@@ -203,7 +195,7 @@ export const PAY_PROVIDERS: PayProvider[] = [
     // Venmo while `txn=charge` shows "<user> is charging
     // you $25" — the former matches the action the
     // visitor actually initiated.
-    paymentURL: ({ username, amount, merchantName }) => {
+    paymentURL: ({ username, amount, merchantName, isAmountSplit }) => {
       const user = encodeURIComponent(stripVenmoAt(username));
       // Encode the note with RFC 3986 percent-encoding —
       // spaces as `%20`, NOT form-encoded `+`. The native
@@ -219,7 +211,7 @@ export const PAY_PROVIDERS: PayProvider[] = [
       // them correctly. Pay-sheet rows route through
       // `splitea.app/p/venmo/<b64u>?go=1` (302 redirect)
       // specifically to let that server-side rewrite kick in.
-      const note = encodeURIComponent(paymentNote(merchantName));
+      const note = encodeURIComponent(paymentNote(merchantName, isAmountSplit));
       return `https://venmo.com/?txn=pay&recipients=${user}&amount=${formatAmount(amount)}&note=${note}`;
     },
   },
@@ -273,11 +265,11 @@ export const PAY_PROVIDERS: PayProvider[] = [
     //      spaces, so we hand-build the query with
     //      `encodeURIComponent` (which uses `%20`) to
     //      match iOS's `URLComponents` behavior exactly.
-    paymentURL: ({ username, amount, currencyCode, merchantName }) => {
+    paymentURL: ({ username, amount, currencyCode, merchantName, isAmountSplit }) => {
       const q = [
         `amount=${minorUnits(amount, 2)}`,
         `currency=${currencyCode.toUpperCase()}`,
-        `note=${encodeURIComponent(paymentNote(merchantName))}`,
+        `note=${encodeURIComponent(paymentNote(merchantName, isAmountSplit))}`,
       ].join("&");
       return `https://revolut.me/${encodeURIComponent(username)}?${q}`;
     },
@@ -291,8 +283,8 @@ export const PAY_PROVIDERS: PayProvider[] = [
     // care as Revolut: encode by hand so spaces become
     // `%20`, matching iOS `URLComponents` output and
     // avoiding any provider-side parser pickiness.
-    paymentURL: ({ username, amount, merchantName }) => {
-      const note = encodeURIComponent(paymentNote(merchantName));
+    paymentURL: ({ username, amount, merchantName, isAmountSplit }) => {
+      const note = encodeURIComponent(paymentNote(merchantName, isAmountSplit));
       return `https://monzo.me/${encodeURIComponent(username)}/${formatAmount(amount)}?d=${note}`;
     },
   },
@@ -312,13 +304,13 @@ export const PAY_PROVIDERS: PayProvider[] = [
     // UPI is INR-only at the protocol level; pinning `cu`
     // here matches iOS — recipients get the amount in
     // rupees regardless of receipt currency.
-    paymentURL: ({ username, amount, merchantName }) => {
+    paymentURL: ({ username, amount, merchantName, isAmountSplit }) => {
       const q = [
         `pa=${encodeURIComponent(username)}`,
         `pn=Splitea`,
         `am=${formatAmount(amount)}`,
         `cu=INR`,
-        `tn=${encodeURIComponent(paymentNote(merchantName))}`,
+        `tn=${encodeURIComponent(paymentNote(merchantName, isAmountSplit))}`,
       ].join("&");
       return `upi://pay?${q}`;
     },

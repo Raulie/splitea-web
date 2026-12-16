@@ -63,6 +63,7 @@ export interface PayMenuSheetProps {
   /// Receipt's merchant name — feeds the "Your share at
   /// <merchant>…" payment-note string.
   merchantName: string | null;
+  isAmountSplit?: boolean;
   /// When set, treated as the visitor's identity with priority
   /// over both the localStorage cache and the
   /// single-candidate fallback. Used by the "Request payment"
@@ -287,6 +288,7 @@ export function PayMenuSheet(props: PayMenuSheetProps) {
         amount: candidate.amount,
         currencyCode: props.currencyCode,
         merchantName: props.merchantName,
+        isAmountSplit: props.isAmountSplit,
       });
       return spliteaShareURL(provider.slug, dest) + "?go=1";
     }

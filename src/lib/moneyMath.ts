@@ -225,20 +225,17 @@ export function calculateTaxTotal(
   }
 }
 
-/// The single tax rate shared by every taxed item, or null when rates
-/// are mixed (or there are none). Mirrors iOS
-/// `BillSummarySection.displayRate`'s per-item branch — drives showing
-/// the rate once in the "Tax (X%)" summary and dropping the redundant
-/// per-row tax badge.
+/// The single tax rate carried by every charged item, or null when
+/// rates are mixed, some items carry none, or there are none. Mirrors
+/// iOS `BillSummarySection.displayRate`'s per-item branch: it drives
+/// showing the rate once in the "Tax (X%)" summary and dropping the
+/// redundant per-row tax badge. A receipt that taxes only some of its
+/// items keeps the badges, so the rows say which ones carry the tax.
 export function uniformItemRate(items: ItemPayload[]): number | null {
   const rates = [
-    ...new Set(
-      items
-        .map((i) => i.tax)
-        .filter((t): t is number => t !== null && t !== undefined && t > 0),
-    ),
+    ...new Set(items.filter((i) => i.price !== 0).map((i) => i.tax ?? 0)),
   ];
-  return rates.length === 1 ? rates[0] : null;
+  return rates.length === 1 && rates[0] > 0 ? rates[0] : null;
 }
 
 interface RateGroup {

@@ -85,7 +85,7 @@ export function ReceiptInfoCard(props: ReceiptInfoCardProps) {
 /// portrait, ~0.77:1) — caller passes the desired height,
 /// width is derived from the ratio. `currentColor` lets
 /// the parent's text-color class tint the glyph.
-function ReceiptIconGlyph(props: { size: number }) {
+export function ReceiptIconGlyph(props: { size: number }) {
   const ratio = 20.0625 / 25.9536;
   const width = () => props.size * ratio;
   return (

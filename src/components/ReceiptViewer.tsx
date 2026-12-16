@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createMemo, createSignal, For, Index, onCleanup, onMount, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import { CloseButton } from "./CloseButton";
 import { DownloadButton } from "./DownloadButton";
@@ -8,6 +8,8 @@ import {
   receiptDownloadExtension,
 } from "../lib/format";
 import { t } from "../lib/i18n";
+import { receiptPages } from "../lib/receiptPages";
+import { ReceiptSpinner } from "./ReceiptPlaceholder";
 
 /// Full-screen overlay that renders the captured receipt
 /// image or PDF. Mirrors iOS `ReceiptFullscreenView`:
@@ -17,11 +19,11 @@ import { t } from "../lib/i18n";
 ///     handling on the wrapper (no JS gesture lib needed —
 ///     setting `touch-action: pinch-zoom` lets Safari handle
 ///     it, including the bounce-back animation).
-///   • PDF: rendered via `<iframe>` pointing at a data: URL.
-///     Browsers ship a built-in PDF viewer; iOS Safari renders
-///     the first page inline and provides scroll for multi-
-///     page docs. PDFKit-quality on the web isn't worth a
-///     custom renderer for now.
+///   • PDF: every page is drawn to an image by PDF.js
+///     (`lib/receiptPages.ts`) and stacked in one scrolling
+///     column. Only when that fails does it fall back to an
+///     `<iframe>` pointing at a data: URL, which leaves the
+///     rendering to the browser's own PDF viewer.
 ///
 /// Dismissal: tap the close button OR swipe-down (mapped to
 /// the iOS sheet-dismiss gesture via the Esc key fallback for
@@ -77,6 +79,12 @@ export function ReceiptViewer(props: ReceiptViewerProps) {
   };
   const dataURL = () => `data:${safeMime()};base64,${props.base64}`;
   const isPDF = () => safeMime() === "application/pdf";
+  const pdf = createMemo(() => {
+    if (!isPDF()) return null;
+    const file = receiptPages(props.base64, safeMime());
+    if (!file || file.coverStatus() === "failed") return null;
+    return file.pagesDone() && file.pages().length === 0 ? null : file;
+  });
 
   /// Drives the iOS `.fullScreenCover()`-style slide animation.
   /// Starts `false` so the first paint renders the cover at
@@ -149,6 +157,8 @@ export function ReceiptViewer(props: ReceiptViewerProps) {
       document.body.style.overflow = prev;
     });
   });
+
+  onMount(() => pdf()?.loadPages());
 
   // Trigger the present animation on the next paint.
   // Initial render: `presented = false` → the cover paints at
@@ -229,11 +239,47 @@ export function ReceiptViewer(props: ReceiptViewerProps) {
             </div>
           }
         >
-          <iframe
-            src={dataURL()}
-            title={t("receiptPdfFrameTitle")}
-            class="absolute inset-0 w-full h-full bg-white"
-          />
+          <Show
+            when={pdf()}
+            fallback={
+              <iframe
+                src={dataURL()}
+                title={t("receiptPdfFrameTitle")}
+                class="absolute inset-0 w-full h-full bg-white"
+              />
+            }
+          >
+            {(file) => (
+              <div
+                class="absolute inset-0 overflow-auto flex flex-col items-center gap-3 pb-[env(safe-area-inset-bottom)]"
+                style={{ "touch-action": "pan-x pan-y pinch-zoom" }}
+              >
+                <Index each={file().pages()}>
+                  {(page) => (
+                    <div
+                      class="max-w-full shrink-0 bg-white"
+                      role="img"
+                      aria-label={t("receiptPdfFrameTitle")}
+                      style={{
+                        width: `${Math.max(480, Math.round((page().pointWidth ?? 612) * 1.5))}px`,
+                      }}
+                    >
+                      <For each={page().tiles}>
+                        {(src) => (
+                          <img src={src} alt="" class="block w-full h-auto select-none" draggable={false} />
+                        )}
+                      </For>
+                    </div>
+                  )}
+                </Index>
+                <Show when={!file().pagesDone()}>
+                  <div class="py-8 shrink-0">
+                    <ReceiptSpinner size={24} />
+                  </div>
+                </Show>
+              </div>
+            )}
+          </Show>
         </Show>
       </div>
     </div>

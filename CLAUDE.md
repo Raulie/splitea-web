@@ -11,13 +11,13 @@ Solid 1.9, Vite 5, Tailwind 3, TypeScript, Cloudflare Workers static assets. **T
 
 ## Owner rules
 
-- **Production deploys need Raúl's explicit go.** Deploy dev first, check it there, then ask.
+- **Production deploys need Raúl's explicit go, and a push to `main` is a production deploy.** Cloudflare Workers Builds builds and deploys `splitea-web` to `splitea.app` about a minute after every push to `main` (the commit gets a "Workers Builds: splitea-web" check on GitHub; found 2026-12-10). Dev is not connected and only changes with `npx wrangler deploy --env dev`. So: deploy dev, check it there, get his go, and only then push.
 - **Node 22:** `export PATH="/opt/homebrew/opt/node@22/bin:$PATH"`. Default node is 20; wrangler 4 refuses it, and `npm test` needs 22 too (it runs the TypeScript tests directly and finds none on 20). wrangler is not in package.json, `npx` fetches it.
 - **Git:** commit only when asked. One-line messages, no body, no Co-Authored-By. Visual changes wait for Raúl to look before any commit or push.
 - **No em dashes or en dashes** in any copy, any language. `grep -rnE $'\u2014|\u2013' src/views/landing src/locales index.html` (zsh) must print nothing. macOS `/usr/bin/grep` has no `-P`.
 - **No explanatory comments** in new code; otherwise match the file you are in.
 - **Claims must be true.** Privacy, pricing and feature copy must match the live policy (repo splitea-legal, served at `/legal/privacy`) and the code. Never "on-device", "free forever", "free trial", "no rounding", ratings, reviews or user counts. Policy changes deploy (splitea-legal) before landing copy that relies on them.
-- **Localization:** every new user-facing string ships in every language the page has: the landing has 10, the share page has 22 (`src/locales/`, which adds nl, sv, da, nb, fi, pl, cs, ro, hu, el, ar and he; `i18n.ts` maps no and nn to nb, and iw to he).
+- **Localization:** every new user-facing string ships in every language the page has: the landing has 10, the share page has 22 (`src/locales/`, which adds nl, sv, da, nb, fi, pl, cs, ro, hu, el, ar and he; `i18n.ts` maps no and nn to nb, and iw to he). The four `payNote*` strings go into payment links folded to plain ASCII (`src/lib/asciiFold.ts`, Venmo rejects anything else), so a language in another script carries the English sentence for them (ja, ko, zh, ar, he, el), and a split or merchant name that folds to nothing gets the unnamed sentence; `tests/payNote.test.ts` fails when a locale's note would lose letters.
 - **Right to left:** ar and he render the share page RTL. `i18n.ts` sets `dir` on `<html>` (always `ltr` on landing paths) and `t()` wraps string params in Unicode isolates; pass plain numbers (counts, rates) as numbers. Person names (`{name}`, `{payerName}`) get the isolates on every page, so a Hebrew or Arabic name keeps its punctuation in an English sentence. Share-page code uses logical properties (`ms-*`, `start-*`, `text-start`, `inset-inline-*`) or `[dir="rtl"]` rules, never bare left/right, and directional glyphs (chevrons, back arrows, list icons) take `rtl-mirror`. Avatars, the settlement ring and amounts don't mirror.
 
 ## Live-user rules (from `/Users/raulie/Workspace/Splitea/CLAUDE.md`)
@@ -38,11 +38,12 @@ Solid 1.9, Vite 5, Tailwind 3, TypeScript, Cloudflare Workers static assets. **T
 | `src/index.tsx` | Boot. A prerendered landing is cleared and re-rendered (see Build) |
 | `src/App.tsx` | Routes `/`, `/:lang` (filtered by `LANDING_SEGMENTS`), `/r/:shareID`, `/r/:shareID/c/:contactShortId`, `*` NotFound. Landing is `lazy()` |
 | `src/views/ItemsView.tsx`, `SavedReceiptView.tsx`, `NotFound.tsx`, `src/components/` | Share page, all in `main.js`. `ItemsViewDemo` + `src/lib/demoSnapshot.ts` drive the landing hero demo. `DeviceFrame` is landing-only |
-| `src/lib/` | `api.ts` (same-origin calls to splitea-shares), `socket.ts` (live relay), `payProviders.ts`, `i18n.ts`, `appStore.ts` (App Store links), `landingPaths.ts` (landing segments) |
+| `src/lib/` | `api.ts` (same-origin calls to splitea-shares), `socket.ts` (live relay), `payProviders.ts`, `i18n.ts`, `appStore.ts` (App Store links), `landingPaths.ts` (landing segments), `receiptPages.ts` and `receiptPdfEngine.ts` (the receipt file as images, see the bundle contract) |
 | `src/locales/<code>.ts` | Share-page strings for `t()`; `en.ts` defines the keys |
 | `src/views/landing/` | `Landing.tsx` (sections), `PinnedScene.tsx`, `LocalNav.tsx`, `DemoGate.tsx`, `parts.tsx`, `motion.ts`, `locales.ts`, `copy/<code>.ts`, `appStore.ts` (`PRICES`, `BEZEL_SRC`), `qr.ts` (generated), `landing.css` |
 | `src/entry-landing-ssr.tsx` | SSR entry: registers the nine non-English copies (English is built in), exports `landingPages` and `renderLanding(seg)` |
 | `scripts/prerender.mjs`, `scripts/gen-qr.mjs`, `scripts/landing-assets/` | Prerender; QR path for `qr.ts`; capture, encode, video, font and OG tools |
+| `scripts/pdfjs-resources.mjs`, `scripts/share-mock/server.mjs` | Copies the PDF.js data files into `dist/pdfjs/<version>/`; the local share page mock |
 | `worker/index.js` | Byte-range handler for `/landing/*.mp4` |
 | `public/` | `_headers`, `_redirects`, `robots.txt`, `landing/`, `badges/`, `og/`, `fonts/` |
 
@@ -52,7 +53,9 @@ Solid 1.9, Vite 5, Tailwind 3, TypeScript, Cloudflare Workers static assets. **T
 - `_headers` sends `Access-Control-Allow-Origin: *` and `Cross-Origin-Resource-Policy: cross-origin` on `/assets/*`; without them Safari blocks a cross-origin module load and `#root` stays empty. Keep `main.*` on the short default cache, never immutable.
 - `src/index.css` locks root scroll for the share page (the Android toolbar fixes). Only `html.landing` unlocks it, set by the inline script in `index.html` (its path regex must list every landing segment) and mirrored in `Landing` `onMount`.
 - `ItemsView` is shared with the landing demo (`props.demo`, no network). Any ItemsView change needs a real `/r/` regression test: assign, Continue, Pay, Mark as paid.
-- Local share page without a real link: `npm run build`, then `node scripts/share-mock/server.mjs [--port=8811]` and open `/r/mock`. It serves `dist/` with a synthetic three-person bill and no live socket, so the Reconnecting pill is expected. The share id picks the roster, each one a short-name case for the Pay button: `/r/mock` "Pay Marisol V." (two people named Marisol), `/r/two-words` "Pay María del Carmen", `/r/name-parts` "Pay Juan C." (given and family names beat the "Dr." and "Jr." in the full name; its chip in the items view reads "Juan Carlos"), `/r/rtl-name` a Hebrew name in an English sentence, `/r/no-share` "Pay Marisol" (the other Marisol has no share, so she is no rival). Three more ids serve an amount split (`splitKind: "amount"`, stored as two stand-in items the way the app saves one): `/r/amount` titled, `/r/amount-untitled` with no title (the nav title falls back to "Split"), `/r/amount-paid/c/3` with the third person marked as paid. An amount split reads "People" with no Expand, plain rows, a total-only summary and no items button, and is always read-only; `isAmountSplit` in `src/lib/splitKind.ts` is the one check.
+- The receipt file arrives in the snapshot as base64 plus a MIME type, and a PDF is the raw PDF. Browsers do not draw a PDF in an `<img>`, and iOS Safari does not fit one in an `<iframe>`, so `src/lib/receiptPages.ts` turns the file into images for all three places that show it: the summary's receipt photo, the landscape side pane in `ItemsView`, and `ReceiptViewer`. A photo is its own single page. A PDF is drawn by PDF.js (`pdfjs-dist`, pinned to an exact version) in `src/lib/receiptPdfEngine.ts`, a lazy chunk that only PDF receipts download: `cover()` is the whole first page for the summary and the pane, `pages()` are all pages for the viewer, each cut into strips of at most 4 million pixels so a long single-page online receipt stays sharp inside the iOS Safari canvas limit. When PDF.js cannot load or draw, the summary shows `ReceiptPlaceholder` and the viewer falls back to the old `<iframe>`. Only image types and PDF are ever shown; any other type gives nothing.
+- PDF.js needs data files at run time (character maps, standard fonts, image decoders, color profiles). `scripts/pdfjs-resources.mjs` copies them from `node_modules` to `dist/pdfjs/<version>/` and `_headers` caches `/pdfjs/*` as immutable, which is safe because the version is in the path. The engine builds that URL from the origin of `import.meta.url`. Do not write ``new URL(`/pdfjs/${version}/`, import.meta.url)``: Vite rewrites a template literal inside that pattern into an asset lookup that comes out as `undefined`, and the only symptom is missing glyphs in some PDFs (Korean text was the case that showed it).
+- Local share page without a real link: `npm run build`, then `node scripts/share-mock/server.mjs [--port=8811]` and open `/r/mock`. It serves `dist/` with a synthetic three-person bill and no live socket, so the Reconnecting pill is expected and item taps do nothing. Add `--live` for a stand-in relay (the socket opens, taps assign, and Mark as paid comes back as a `settlement.markPaid` broadcast), which is what the assign, Continue, Pay, Mark as paid check needs locally. Receipt file ids: `/r/pdf` (one page), `/r/pdf-pages` (three pages), `/r/pdf-tall` (one very long page, drawn in strips), `/r/pdf-broken` (bytes that are not a PDF: placeholder and iframe fallback), `/r/photo` (a PNG), and `/r/file` with `--receipt=<path>` for any local PDF or image. Never put a real receipt in this repo. Add `-items` to an id (`/r/pdf-items`) to leave one item unassigned, so the page opens on the items view; the side pane shows only on a touch tablet in landscape, so check it in the iPad simulator's Safari at `localhost`. The share id picks the roster, each one a short-name case for the Pay button: `/r/mock` "Pay Marisol V." (two people named Marisol), `/r/two-words` "Pay María del Carmen", `/r/name-parts` "Pay Juan C." (given and family names beat the "Dr." and "Jr." in the full name; its chip in the items view reads "Juan Carlos"), `/r/rtl-name` a Hebrew name in an English sentence, `/r/no-share` "Pay Marisol" (the other Marisol has no share, so she is no rival). Three more ids serve an amount split (`splitKind: "amount"`, stored as two stand-in items the way the app saves one): `/r/amount` titled, `/r/amount-untitled` with no title (the nav title falls back to "Split"), `/r/amount-non-latin` with a Japanese title (the payment note drops the name), `/r/amount-paid/c/3` with the third person marked as paid. An amount split reads "People" with no Expand, plain rows, a total-only summary and no items button, and is always read-only; `isAmountSplit` in `src/lib/splitKind.ts` is the one check.
 
 **How the landing stays out of share pages:** lazy route in `App.tsx`; the `assetFileNames` rule above (landing CSS becomes `Landing-[hash].css`); the build-only `preloadLanding()` plugin in `vite.config.ts` links the landing chunk and its CSS from `index.html` only, which share pages never load; `tailwind.config.js` content excludes `./src/views/landing/**`; `landing.css` is plain CSS with no Tailwind.
 
@@ -60,16 +63,20 @@ Solid 1.9, Vite 5, Tailwind 3, TypeScript, Cloudflare Workers static assets. **T
 
 `npm run build` runs, in order:
 1. `tsc -b`
-2. `vite build`: client to `dist/` (`main.js`, `main.css`, hashed chunks, `Landing-*.css`)
-3. `vite build --config vite.ssr.config.ts`: SSR bundle to `dist-ssr/`, with `hydratable: false`
-4. `node scripts/prerender.mjs`: `dist/index.html` and `dist/<seg>/index.html` with localized title, meta, OG, canonical and hreflang, plus the landing markup in `#root[data-prerender="landing"]`; `dist/404.html` (bare shell, `noindex`); `dist/sitemap.xml`. It throws if a page lacks `lp-h1`
+2. `vite build`: client to `dist/` (`main.js`, `main.css`, hashed chunks, `Landing-*.css`, the PDF.js chunk and its worker)
+3. `node scripts/pdfjs-resources.mjs`: the PDF.js data files to `dist/pdfjs/<version>/`
+4. `vite build --config vite.ssr.config.ts`: SSR bundle to `dist-ssr/`, with `hydratable: false`
+5. `node scripts/prerender.mjs`: `dist/index.html` and `dist/<seg>/index.html` with localized title, meta, OG, canonical and hreflang, plus the landing markup in `#root[data-prerender="landing"]`; `dist/404.html` (bare shell, `noindex`); `dist/sitemap.xml`. It throws if a page lacks `lp-h1`
 
 No hydration: `index.tsx` sees the marker, awaits `preloadLanding(seg)`, then empties `#root` and renders synchronously. Server-unsafe code needs `isServer` guards (the live demo is client-only; `motion.ts` hooks return constants on the server). `dist/` and `dist-ssr/` are gitignored; build before every deploy. The prerender writes the sitemap, so there is no `public/sitemap.xml`.
+
+`vite.config.ts` is type-checked by `tsc -b` without `@types/node`, so it cannot import `node:fs` or `node:path`; a build step that needs Node goes in `scripts/*.mjs` and into the `build` script.
 
 **Check after every build:**
 - `grep -cE '\.(lp-|scene-|phone-shot)' dist/assets/main.css` prints `0`
 - `ls dist/assets/*.css` shows `main.css` and one `Landing-*.css`
 - `dist/index.html` has the landing `modulepreload` and `Landing-*.css` link
+- `ls dist/pdfjs/*/` shows `cmaps`, `iccs`, `standard_fonts` and `wasm`
 
 ## Landing i18n
 
@@ -142,7 +149,7 @@ cd /Users/raulie/Workspace/splitea-web
 export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
 npm run build
 npx wrangler deploy --env dev   # dev.splitea.app
-npx wrangler deploy             # splitea.app, only on Raúl's go
+npx wrangler deploy             # splitea.app, only on Raúl's go; a push to main does the same on its own
 ```
 
 Verify on each host (`dev.splitea.app` for dev):
